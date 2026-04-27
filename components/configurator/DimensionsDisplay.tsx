@@ -5,7 +5,7 @@ import { totalWidth, BRAND_RED } from "../types/configurator";
 
 export default function DimensionsDisplay() {
   const { state, product, pricing } = useConfigurator();
-  const tw = totalWidth(product, state.numBays);
+  const tw = totalWidth(product, state.bayWidths);
 
   return (
     <div className="text-right">

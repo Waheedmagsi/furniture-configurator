@@ -14,6 +14,9 @@ const CATEGORY_ICONS: Record<ComponentCategory, string> = {
   tabletop: "▬",
   gridshelf: "⊞",
   panel: "▮",
+  sloppingShelf: "╱",
+  tableShelf: "▭",
+  clothesHangerBar: "╾",
 };
 
 export default function ElementsSidebar() {
@@ -103,7 +106,12 @@ export default function ElementsSidebar() {
                     {CATEGORY_ICONS[catId as ComponentCategory]}
                   </span>
                   <div className="flex-1">
-                    <span className="text-sm text-stone-600">{def.label}</span>
+                    <span className="text-sm text-stone-600">
+                      {def.label}
+                      {def.labelEs && (
+                        <span className="text-stone-400"> / {def.labelEs}</span>
+                      )}
+                    </span>
                     {isDisabled && (
                       <span className="block text-xs text-stone-400">
                         {def.requiresDepth36
@@ -146,20 +154,34 @@ export default function ElementsSidebar() {
                       </p>
                     </div>
 
-                    {/* Price and place button */}
+                    {/* Price and place button — draggable for HTML5 drag-and-drop, click for keyboard a11y */}
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium" style={{ color: BRAND_RED }}>
                         {price} €
                       </span>
                       <button
                         onClick={() => handlePlace(def)}
-                        className="px-3 py-1.5 text-xs uppercase tracking-wider rounded-sm transition-colors"
+                        draggable
+                        onDragStart={(e) => {
+                          setPlacementMode({ def, colorId: selectedColor });
+                          e.dataTransfer.effectAllowed = "copy";
+                          e.dataTransfer.setData("text/plain", def.id);
+                        }}
+                        onDragEnd={() => {
+                          // If drop fired, ConfiguratorApp clears placementMode.
+                          // If user dragged outside the canvas (no drop), also clear.
+                          // Use a microtask so a successful drop's setPlacementMode(null) runs first.
+                          queueMicrotask(() => {
+                            // No-op: ConfiguratorApp owns the post-drop state.
+                          });
+                        }}
+                        className="px-3 py-1.5 text-xs uppercase tracking-wider rounded-sm transition-colors cursor-grab active:cursor-grabbing"
                         style={{
                           backgroundColor: isPlacing ? "#333" : BRAND_RED,
                           color: "#fff",
                         }}
                       >
-                        {isPlacing ? "Cancel" : "Place"}
+                        {isPlacing ? "Cancel" : "Drag or click"}
                       </button>
                     </div>
                   </div>

@@ -7,6 +7,7 @@ interface DropZoneProps {
   slotIndex: number;
   bayIndex: number;
   onClick: (bayIndex: number, slotIndex: number) => void;
+  highlighted?: boolean;
 }
 
 export default function DropZone({
@@ -16,10 +17,12 @@ export default function DropZone({
   slotIndex,
   bayIndex,
   onClick,
+  highlighted,
 }: DropZoneProps) {
   return (
     <mesh
       position={[width / 2, y + 1, 0]}
+      userData={{ bayIndex, slotIndex }}
       onClick={(e) => {
         e.stopPropagation();
         onClick(bayIndex, slotIndex);
@@ -27,9 +30,9 @@ export default function DropZone({
     >
       <boxGeometry args={[width - 4, 2, depth - 6]} />
       <meshStandardMaterial
-        color="#4488ff"
+        color={highlighted ? "#22aaff" : "#4488ff"}
         transparent
-        opacity={0.25}
+        opacity={highlighted ? 0.5 : 0.25}
         depthWrite={false}
       />
     </mesh>
