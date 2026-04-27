@@ -2,12 +2,13 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Environment, OrbitControls } from "@react-three/drei";
+import { ReactNode } from "react";
 import TriaUnit from "./TriaUnit";
 import { ProductDef, PlacedComponent, totalWidth, CANVAS_BG } from "../types/configurator";
 
 interface TriaCanvasProps {
   product: ProductDef;
-  numBays: number;
+  bayWidths: number[];
   frameColor: string;
   placedComponents: PlacedComponent[];
   isPlacementMode: boolean;
@@ -17,11 +18,12 @@ interface TriaCanvasProps {
   onSlotClick?: (bayIndex: number, slotIndex: number) => void;
   onComponentClick?: (id: string) => void;
   onMissed?: () => void;
+  children?: ReactNode;
 }
 
 export default function TriaCanvas({
   product,
-  numBays,
+  bayWidths,
   frameColor,
   placedComponents,
   isPlacementMode,
@@ -31,8 +33,9 @@ export default function TriaCanvas({
   onSlotClick,
   onComponentClick,
   onMissed,
+  children,
 }: TriaCanvasProps) {
-  const tw = totalWidth(product, numBays);
+  const tw = totalWidth(product, bayWidths);
   const maxDim = Math.max(tw, product.height);
   const dist = maxDim * 1.1;
 
@@ -67,7 +70,7 @@ export default function TriaCanvas({
       <Environment preset="apartment" />
       <TriaUnit
         product={product}
-        numBays={numBays}
+        bayWidths={bayWidths}
         frameColor={frameColor}
         placedComponents={placedComponents}
         isPlacementMode={isPlacementMode}
@@ -77,6 +80,7 @@ export default function TriaCanvas({
         onSlotClick={onSlotClick}
         onComponentClick={onComponentClick}
       />
+      {children}
       {/* Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]} receiveShadow>
         <planeGeometry args={[800, 800]} />

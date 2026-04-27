@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useCallback, useEffect } from "react";
+import { useMemo, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ProductType,
   Step,
+  DepthOption,
   PRODUCTS,
   BRAND_RED,
   getFrameColorHex,
 } from "../types/configurator";
-import { COMPONENT_DEFS } from "../types/productData";
 import { getAvailableSlots } from "@/lib/configuratorUtils";
 import { ConfiguratorProvider, useConfigurator } from "@/lib/ConfiguratorContext";
 import TriaCanvas from "./TriaCanvas";
@@ -18,8 +19,17 @@ import ElementsSidebar from "./ElementsSidebar";
 import FinishStep from "./FinishStep";
 import DimensionsDisplay from "./DimensionsDisplay";
 import ShoppingListSidebar from "./ShoppingListSidebar";
+import BrandHeader from "./BrandHeader";
+import BayControls from "./BayControls";
+import BayResizeHandles from "./BayResizeHandles";
+import ElementPopover from "./ElementPopover";
+import ShoppingListModal from "./ShoppingListModal";
+import AskInfoModal from "./AskInfoModal";
+import VideoTutorialModal from "./VideoTutorialModal";
+import { CanvasProjector, type ProjectorBridge } from "./CanvasProjector";
 
 const PRODUCT_ORDER: ProductType[] = ["wall", "floor", "freestanding"];
+const VALID_PRODUCTS: ProductType[] = ["wall", "floor", "freestanding"];
 
 function ConfiguratorInner() {
   const {
@@ -31,6 +41,30 @@ function ConfiguratorInner() {
     selectedComponentId,
     setSelectedComponentId,
   } = useConfigurator();
+
+  const searchParams = useSearchParams();
+  const initialApplied = useRef(false);
+
+  const projectorRef = useRef<ProjectorBridge | null>(null);
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const [shoppingOpen, setShoppingOpen] = useState(false);
+  const [askInfoOpen, setAskInfoOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+
+  // Apply ?product=&depth= once on mount
+  useEffect(() => {
+    if (initialApplied.current) return;
+    initialApplied.current = true;
+    const productParam = searchParams.get("product");
+    const depthParam = searchParams.get("depth");
+    if (productParam && (VALID_PRODUCTS as string[]).includes(productParam)) {
+      dispatch({ type: "SET_PRODUCT_TYPE", payload: productParam as ProductType });
+    }
+    if (depthParam === "24" || depthParam === "36") {
+      dispatch({ type: "SET_DEPTH", payload: Number(depthParam) as DepthOption });
+    }
+  }, [searchParams, dispatch]);
 
   const frameColorHex = getFrameColorHex(state.frameColor);
 
@@ -110,13 +144,51 @@ function ConfiguratorInner() {
     return () => window.removeEventListener("keydown", handleKey);
   }, [selectedComponentId, dispatch, setPlacementMode, setSelectedComponentId]);
 
+  // HTML5 drag-and-drop: dragstart on a sidebar item sets placementMode (already
+  // wired). The canvas wrapper accepts drops, raycasts to find the bay/slot, and
+  // calls handleSlotClick. Click-to-place is preserved for keyboard a11y.
+  const handleCanvasDragOver = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      if (!placementMode) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    [placementMode]
+  );
+
+  const handleCanvasDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      if (!placementMode) return;
+      e.preventDefault();
+      const hit = projectorRef.current?.pickSlot(e.clientX, e.clientY);
+      if (hit) {
+        dispatch({
+          type: "PLACE_COMPONENT",
+          payload: {
+            category: placementMode.def.category,
+            bayIndex: hit.bayIndex,
+            slotIndex: hit.slotIndex,
+            colorId: placementMode.colorId,
+          },
+        });
+      }
+      setPlacementMode(null);
+    },
+    [placementMode, dispatch, setPlacementMode]
+  );
+
   return (
     <div className="h-screen relative overflow-hidden">
       {/* 3D Canvas - full background */}
-      <div className="absolute inset-0">
+      <div
+        ref={canvasContainerRef}
+        className="absolute inset-0"
+        onDragOver={handleCanvasDragOver}
+        onDrop={handleCanvasDrop}
+      >
         <TriaCanvas
           product={product}
-          numBays={state.numBays}
+          bayWidths={state.bayWidths}
           frameColor={frameColorHex}
           placedComponents={state.placedComponents}
           isPlacementMode={!!placementMode}
@@ -126,41 +198,51 @@ function ConfiguratorInner() {
           onSlotClick={handleSlotClick}
           onComponentClick={handleComponentClick}
           onMissed={handleCanvasMissed}
-        />
+        >
+          <CanvasProjector bridgeRef={projectorRef} />
+          {state.step === "structure" && <BayControls />}
+          {state.step === "structure" && <BayResizeHandles />}
+          {state.step === "elements" && <ElementPopover />}
+        </TriaCanvas>
       </div>
 
       {/* Top bar */}
-      <div className="absolute top-0 left-0 right-0 flex items-start justify-between p-5 z-10">
-        {/* Left: product type selector */}
+      <div className="absolute top-0 left-0 right-0 flex items-start justify-between gap-6 p-5 z-10">
         <div
-          className="flex items-center gap-1 bg-white/70 backdrop-blur-sm border border-stone-200 rounded p-1"
+          className="flex items-center gap-4"
           style={{ marginLeft: state.step !== "finish" ? "18rem" : "24rem" }}
         >
-          {PRODUCT_ORDER.map((type) => {
-            const isActive = state.productType === type;
-            return (
-              <button
-                key={type}
-                onClick={() => handleProductChange(type)}
-                className="px-3 py-1.5 text-xs tracking-wide rounded transition-colors"
-                style={{
-                  backgroundColor: isActive ? BRAND_RED : "transparent",
-                  color: isActive ? "#fff" : "#8A8580",
-                }}
-              >
-                {PRODUCTS[type].subtitle}
-              </button>
-            );
-          })}
+          <BrandHeader
+            pageTitle={`Tria ${PRODUCTS[state.productType].label}`}
+            onTutorialClick={() => setTutorialOpen(true)}
+          />
+          <div className="flex items-center gap-1 bg-white/70 backdrop-blur-sm border border-stone-200 rounded p-1">
+            {PRODUCT_ORDER.map((type) => {
+              const isActive = state.productType === type;
+              return (
+                <button
+                  key={type}
+                  onClick={() => handleProductChange(type)}
+                  className="px-3 py-1.5 text-xs tracking-wide rounded transition-colors"
+                  style={{
+                    backgroundColor: isActive ? BRAND_RED : "transparent",
+                    color: isActive ? "#fff" : "#8A8580",
+                  }}
+                >
+                  {PRODUCTS[type].subtitle}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Right: dimensions + add to project */}
         <div
           className="flex items-start gap-6"
           style={{ marginRight: "18rem" }}
         >
           <DimensionsDisplay />
           <button
+            onClick={() => setShoppingOpen(true)}
             className="px-4 py-2.5 text-xs tracking-wider uppercase text-white rounded-sm whitespace-nowrap"
             style={{ backgroundColor: BRAND_RED }}
           >
@@ -169,46 +251,26 @@ function ConfiguratorInner() {
         </div>
       </div>
 
-      {/* Selected component controls */}
-      {selectedComponentId && state.step === "elements" && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 bg-white/90 backdrop-blur-sm border border-stone-200 rounded-lg px-4 py-2 flex items-center gap-3">
-          <span className="text-xs text-stone-500">
-            {(() => {
-              const comp = state.placedComponents.find(
-                (c) => c.id === selectedComponentId
-              );
-              if (!comp) return "";
-              const def = COMPONENT_DEFS[comp.category];
-              const color = def?.colors.find((c) => c.id === comp.colorId);
-              return `${def?.label} · ${color?.label}`;
-            })()}
-          </span>
-          <button
-            onClick={() => {
-              dispatch({
-                type: "REMOVE_COMPONENT",
-                payload: selectedComponentId,
-              });
-              setSelectedComponentId(null);
-            }}
-            className="px-3 py-1 text-xs uppercase tracking-wider text-white rounded-sm"
-            style={{ backgroundColor: BRAND_RED }}
-          >
-            Remove
-          </button>
-        </div>
-      )}
-
       {/* Step-specific left sidebar */}
       {state.step === "structure" && <StructureOverlay />}
       {state.step === "elements" && <ElementsSidebar />}
-      {state.step === "finish" && <FinishStep />}
+      {state.step === "finish" && (
+        <FinishStep onAskInfo={() => setAskInfoOpen(true)} />
+      )}
 
       {/* Right sidebar - shopping list (always visible) */}
-      <ShoppingListSidebar />
+      <ShoppingListSidebar
+        onShoppingList={() => setShoppingOpen(true)}
+        onAskInfo={() => setAskInfoOpen(true)}
+      />
 
       {/* Step tabs at bottom */}
       <StepTabs currentStep={state.step} onStepChange={handleStepChange} />
+
+      {/* Modals */}
+      <ShoppingListModal open={shoppingOpen} onClose={() => setShoppingOpen(false)} />
+      <AskInfoModal open={askInfoOpen} onClose={() => setAskInfoOpen(false)} />
+      <VideoTutorialModal open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }

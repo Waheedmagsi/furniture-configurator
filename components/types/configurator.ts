@@ -12,7 +12,10 @@ export type ComponentCategory =
   | "table"
   | "tabletop"
   | "gridshelf"
-  | "panel";
+  | "panel"
+  | "sloppingShelf"
+  | "tableShelf"
+  | "clothesHangerBar";
 
 export interface ProductDef {
   id: ProductType;
@@ -48,6 +51,9 @@ export interface ComponentDef {
   id: string;
   category: ComponentCategory;
   label: string;
+  labelEs?: string;
+  reference: string;
+  colorRefs?: Record<string, string>;
   colors: ComponentColorOption[];
   width: number;
   depth: number;
@@ -56,6 +62,8 @@ export interface ComponentDef {
   priceByColor?: Record<string, number>;
   requiresDepth36?: boolean;
   requiresWallFix?: boolean;
+  tiraLedSupported?: boolean;
+  packageSize?: number;
   slotHeight: number;
 }
 
@@ -65,6 +73,7 @@ export interface PlacedComponent {
   bayIndex: number;
   slotIndex: number;
   colorId: string;
+  tiraLed?: boolean;
 }
 
 export interface ShoppingListItem {
@@ -81,6 +90,7 @@ export interface ConfigState {
   productType: ProductType;
   step: Step;
   numBays: number;
+  bayWidths: number[];
   depth: DepthOption;
   frameColor: FrameColor;
   placedComponents: PlacedComponent[];
@@ -151,10 +161,20 @@ export const PRODUCTS: Record<ProductType, ProductDef> = {
   },
 };
 
+// ── Bay sizing ──
+
+export const BAY_WIDTH_MIN = 60;
+export const BAY_WIDTH_MAX = 90;
+
+export function bayWidthsFor(product: ProductDef, numBays: number): number[] {
+  return Array.from({ length: numBays }, () => product.bayWidth);
+}
+
 // ── Helpers ──
 
-export function totalWidth(product: ProductDef, numBays: number): number {
-  return numBays * product.bayWidth + (numBays + 1) * product.frameThickness;
+export function totalWidth(product: ProductDef, bayWidths: number[]): number {
+  const widthSum = bayWidths.reduce((s, w) => s + w, 0);
+  return widthSum + (bayWidths.length + 1) * product.frameThickness;
 }
 
 export function getFrameColorHex(frameColor: FrameColor): string {

@@ -11,6 +11,9 @@ import TableMesh from "./3d/TableMesh";
 import TableTopMesh from "./3d/TableTopMesh";
 import GridshelfMesh from "./3d/GridshelfMesh";
 import PanelMesh from "./3d/PanelMesh";
+import SloppingShelfMesh from "./3d/SloppingShelfMesh";
+import TableShelfMesh from "./3d/TableShelfMesh";
+import ClothesHangerBarMesh from "./3d/ClothesHangerBarMesh";
 import DropZone from "./3d/DropZone";
 
 function darkenColor(hex: string, amount: number): string {
@@ -21,7 +24,7 @@ function darkenColor(hex: string, amount: number): string {
 
 interface TriaUnitProps {
   product: ProductDef;
-  numBays: number;
+  bayWidths: number[];
   frameColor: string;
   placedComponents: PlacedComponent[];
   isPlacementMode: boolean;
@@ -185,9 +188,9 @@ function PlacedComponentMesh({
 
   switch (comp.category) {
     case "shelf":
-      return <ShelfMesh width={width} depth={depth} y={y} color={hex} isWood={isWood} onClick={onClick} highlight={isSelected} />;
+      return <ShelfMesh width={width} depth={depth} y={y} color={hex} isWood={isWood} tiraLed={comp.tiraLed} onClick={onClick} highlight={isSelected} />;
     case "cabinet":
-      return <CabinetMesh width={width} depth={depth} y={y} color={hex} isWood={isWood} onClick={onClick} highlight={isSelected} />;
+      return <CabinetMesh width={width} depth={depth} y={y} color={hex} isWood={isWood} tiraLed={comp.tiraLed} onClick={onClick} highlight={isSelected} />;
     case "drawer":
       return <DrawerMesh width={width} depth={depth} y={y} color={hex} onClick={onClick} highlight={isSelected} />;
     case "table":
@@ -196,6 +199,12 @@ function PlacedComponentMesh({
       return <TableTopMesh width={width} depth={depth} y={y} color={hex} isWood={isWood} onClick={onClick} highlight={isSelected} />;
     case "gridshelf":
       return <GridshelfMesh width={width} depth={depth} y={y} color={hex} isChromed={comp.colorId === "chromed"} onClick={onClick} highlight={isSelected} />;
+    case "sloppingShelf":
+      return <SloppingShelfMesh width={width} depth={depth} y={y} color={hex} onClick={onClick} highlight={isSelected} />;
+    case "tableShelf":
+      return <TableShelfMesh width={width} depth={depth} y={y} color={hex} isWood={isWood} onClick={onClick} highlight={isSelected} />;
+    case "clothesHangerBar":
+      return <ClothesHangerBarMesh width={width} depth={depth} y={y} color={hex} isChromed={comp.colorId === "chromed"} onClick={onClick} highlight={isSelected} />;
     default:
       return null;
   }
@@ -203,7 +212,7 @@ function PlacedComponentMesh({
 
 export default function TriaUnit({
   product,
-  numBays,
+  bayWidths,
   frameColor,
   placedComponents,
   isPlacementMode,
@@ -212,18 +221,26 @@ export default function TriaUnit({
   onSlotClick,
   onComponentClick,
 }: TriaUnitProps) {
-  const { height, bayWidth, depth, rungCount } = product;
-  const totalW = numBays * bayWidth + (numBays + 1) * product.frameThickness;
+  const { height, depth, rungCount, frameThickness } = product;
   const halfDepth = depth / 2 - 0.6;
   const rungSpacing = height / (rungCount - 1);
 
+  const widthSum = bayWidths.reduce((s, w) => s + w, 0);
+  const totalW = widthSum + (bayWidths.length + 1) * frameThickness;
   const offsetX = -totalW / 2;
 
-  // Check for panels (rendered per-bay, full height)
+  // Cumulative left-edge X for each frame (frame i is the start of bay i, frame numBays is the rightmost frame)
+  const frameXs = useMemo(() => {
+    const xs: number[] = [0];
+    for (let i = 0; i < bayWidths.length; i++) {
+      xs.push(xs[i] + frameThickness + bayWidths[i]);
+    }
+    return xs;
+  }, [bayWidths, frameThickness]);
+
   const panels = placedComponents.filter((c) => c.category === "panel");
   const nonPanels = placedComponents.filter((c) => c.category !== "panel");
 
-  // Group available slots by bay for drop zone rendering
   const slotsByBay = useMemo(() => {
     if (!availableSlots) return new Map<number, number[]>();
     const map = new Map<number, number[]>();
@@ -238,24 +255,21 @@ export default function TriaUnit({
   return (
     <group position={[offsetX, product.hasFeet ? 1.2 : 0, 0]}>
       {/* Frames */}
-      {Array.from({ length: numBays + 1 }).map((_, i) => {
-        const x = i * (bayWidth + product.frameThickness);
-        return (
-          <group key={`frame-${i}`} position={[x, 0, 0]}>
-            <LadderFrame height={height} depth={depth} color={frameColor} rungCount={rungCount} />
-            {product.hasFeet && (
-              <>
-                <Foot position={[0, 0, halfDepth]} />
-                <Foot position={[0, 0, -halfDepth]} />
-              </>
-            )}
-          </group>
-        );
-      })}
+      {frameXs.map((x, i) => (
+        <group key={`frame-${i}`} position={[x, 0, 0]}>
+          <LadderFrame height={height} depth={depth} color={frameColor} rungCount={rungCount} />
+          {product.hasFeet && (
+            <>
+              <Foot position={[0, 0, halfDepth]} />
+              <Foot position={[0, 0, -halfDepth]} />
+            </>
+          )}
+        </group>
+      ))}
 
       {/* Bays */}
-      {Array.from({ length: numBays }).map((_, i) => {
-        const bayX = i * (bayWidth + product.frameThickness) + product.frameThickness;
+      {bayWidths.map((bayWidth, i) => {
+        const bayX = frameXs[i] + frameThickness;
         const bayComps = nonPanels.filter((c) => c.bayIndex === i);
         const bayPanel = panels.find((c) => c.bayIndex === i);
         const baySlots = slotsByBay.get(i) ?? [];
@@ -265,7 +279,6 @@ export default function TriaUnit({
             <ConnectingRails bayWidth={bayWidth} depth={depth} height={height} color={frameColor} />
             <BayCrossBraces bayWidth={bayWidth} depth={depth} height={height} color={frameColor} rungCount={rungCount} />
 
-            {/* Panel (full bay back) */}
             {bayPanel && (
               <PanelMesh
                 width={bayWidth}
@@ -278,7 +291,6 @@ export default function TriaUnit({
               />
             )}
 
-            {/* Placed components */}
             {bayComps.map((comp) => (
               <PlacedComponentMesh
                 key={comp.id}
@@ -292,7 +304,6 @@ export default function TriaUnit({
               />
             ))}
 
-            {/* Drop zones */}
             {isPlacementMode &&
               onSlotClick &&
               baySlots.map((slotIdx) => (

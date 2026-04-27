@@ -9,10 +9,15 @@ import {
   getComponentPrice,
   FRAME_PRICE,
   BAY_STRUCTURE_PRICE,
+  TIRA_LED_PRICE,
 } from "@/components/types/productData";
 
 export function generateId(): string {
   return crypto.randomUUID();
+}
+
+export function countTiraLed(placed: PlacedComponent[]): number {
+  return placed.filter((c) => c.tiraLed).length;
 }
 
 export function computeShoppingList(
@@ -47,6 +52,19 @@ export function computeShoppingList(
       totalPrice: unitPrice * count,
     });
   });
+
+  const tiraLedQty = countTiraLed(placed);
+  if (tiraLedQty > 0) {
+    items.push({
+      category: "shelf",
+      label: "Tira LED",
+      colorId: "tiraLed",
+      colorLabel: "Add-on",
+      quantity: tiraLedQty,
+      unitPrice: TIRA_LED_PRICE,
+      totalPrice: TIRA_LED_PRICE * tiraLedQty,
+    });
+  }
 
   return items;
 }

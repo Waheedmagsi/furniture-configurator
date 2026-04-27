@@ -80,44 +80,17 @@ export default function StructureOverlay() {
             </div>
           </div>
 
-          {/* Bay Count */}
+          {/* Bays summary (counts only — add/remove now lives on the canvas) */}
           <div>
-            <label className="block text-xs uppercase tracking-widest text-stone-400 mb-3">
+            <label className="block text-xs uppercase tracking-widest text-stone-400 mb-2">
               Bays
             </label>
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() =>
-                  dispatch({
-                    type: "SET_NUM_BAYS",
-                    payload: state.numBays - 1,
-                  })
-                }
-                disabled={state.numBays <= 1}
-                className="w-10 h-10 rounded-full border-2 border-stone-300 flex items-center justify-center text-stone-400 hover:border-stone-500 hover:text-stone-600 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                  <path d="M4 10h12" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-              <span className="text-lg text-stone-700 tabular-nums w-8 text-center">
-                {state.numBays}
-              </span>
-              <button
-                onClick={() =>
-                  dispatch({
-                    type: "SET_NUM_BAYS",
-                    payload: state.numBays + 1,
-                  })
-                }
-                disabled={state.numBays >= product.maxBays}
-                className="w-10 h-10 rounded-full border-2 border-stone-300 flex items-center justify-center text-stone-400 hover:border-stone-500 hover:text-stone-600 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                  <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-            </div>
+            <p className="text-sm text-stone-600">
+              {state.numBays} of {product.maxBays}
+            </p>
+            <p className="text-xs text-stone-400 mt-1">
+              Use the ⊕ buttons next to the shelving system to add or remove bays.
+            </p>
           </div>
 
           {/* Height (read-only) */}
@@ -144,17 +117,15 @@ export default function StructureOverlay() {
         </div>
       </div>
 
-      {/* Width labels floating over 3D canvas */}
+      {/* Per-bay width labels floating over 3D canvas */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 flex items-center gap-8 z-10 pointer-events-none">
-        {Array.from({ length: state.numBays }).map((_, i) => (
+        {state.bayWidths.map((w, i) => (
           <div
             key={i}
             className="text-sm text-stone-400 tracking-wide text-center"
-            style={{ width: `${product.bayWidth}px` }}
+            style={{ width: `${w}px` }}
           >
-            <div className="border-b border-stone-300 pb-1 mx-4">
-              {product.bayWidth}cm
-            </div>
+            <div className="border-b border-stone-300 pb-1 mx-4">{w}cm</div>
           </div>
         ))}
       </div>

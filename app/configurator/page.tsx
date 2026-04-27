@@ -1,7 +1,10 @@
-"use client";
-
+import { Suspense } from "react";
 import ConfiguratorApp from "@/components/configurator/ConfiguratorApp";
 
 export default function ConfiguratorPage() {
-  return <ConfiguratorApp />;
+  return (
+    <Suspense fallback={null}>
+      <ConfiguratorApp />
+    </Suspense>
+  );
 }

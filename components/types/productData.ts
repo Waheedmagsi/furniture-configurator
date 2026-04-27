@@ -19,11 +19,15 @@ const WOOD_COLORS_3: ComponentColorOption[] = [
 
 // ── Component Definitions (prices in EUR, converted from GBP × ~1.16) ──
 
+// Reference codes follow the live-site convention `cc.ww.dd.cl` (category.width.depth.color).
+// Where exact codes are unknown, a structured placeholder is used. TODO: replace with verified codes.
 export const COMPONENT_DEFS: Record<string, ComponentDef> = {
   shelf: {
     id: "shelf",
     category: "shelf",
     label: "Shelf",
+    labelEs: "Estante",
+    reference: "10.00.20.15", // TODO: confirm vs live site
     colors: [...STEEL_COLORS_6, ...WOOD_COLORS_3],
     width: 90,
     depth: 36,
@@ -34,12 +38,16 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
       woodCedar: 323,
       woodWalnut: 334,
     },
+    tiraLedSupported: true,
+    packageSize: 2,
     slotHeight: 1,
   },
   cabinet: {
     id: "cabinet",
     category: "cabinet",
     label: "Cabinet",
+    labelEs: "Armario",
+    reference: "20.00.20.15", // TODO: confirm vs live site
     colors: [
       ...STEEL_COLORS_6,
       { id: "walnutWhite", label: "Walnut White", hex: "#E8DDD0", material: "wood" },
@@ -62,12 +70,15 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
       oakBlack: 598,
     },
     requiresDepth36: true,
+    tiraLedSupported: true,
     slotHeight: 2,
   },
   drawer: {
     id: "drawer",
     category: "drawer",
     label: "Drawer",
+    labelEs: "Cajón",
+    reference: "30.00.20.15",
     colors: [...STEEL_COLORS_6],
     width: 90,
     depth: 36,
@@ -81,6 +92,8 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
     id: "table",
     category: "table",
     label: "Table",
+    labelEs: "Mesa",
+    reference: "40.00.20.15",
     colors: [
       { id: "white", label: "White", hex: "#F0EDE5", material: "steel" },
       { id: "greyAnthracite", label: "Grey Anthracite", hex: "#4A4A4A", material: "steel" },
@@ -97,6 +110,8 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
     id: "tabletop",
     category: "tabletop",
     label: "Table Top",
+    labelEs: "Sobremesa",
+    reference: "50.00.20.15",
     colors: [
       { id: "white", label: "White", hex: "#F0EDE5", material: "steel" },
       { id: "grey", label: "Grey", hex: "#8A8078", material: "steel" },
@@ -119,6 +134,8 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
     id: "gridshelf",
     category: "gridshelf",
     label: "Gridshelf",
+    labelEs: "Estante reja",
+    reference: "60.00.20.15",
     colors: [
       { id: "chromed", label: "Chromed", hex: "#C0C0C0", material: "steel" },
       { id: "white", label: "White", hex: "#F0EDE5", material: "steel" },
@@ -132,12 +149,15 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
     priceByColor: {
       chromed: 115,
     },
+    packageSize: 2,
     slotHeight: 1,
   },
   panel: {
     id: "panel",
     category: "panel",
     label: "Panel",
+    labelEs: "Panel",
+    reference: "70.00.20.15",
     colors: [
       { id: "woodOak", label: "Wood Oak", hex: "#C4A46C", material: "wood" },
       { id: "woodWalnut", label: "Wood Walnut", hex: "#5C4033", material: "wood" },
@@ -150,6 +170,59 @@ export const COMPONENT_DEFS: Record<string, ComponentDef> = {
     priceEur: 200,
     slotHeight: 0,
   },
+  sloppingShelf: {
+    id: "sloppingShelf",
+    category: "sloppingShelf",
+    label: "Slopping Shelf",
+    labelEs: "Estante inclinado",
+    reference: "11.00.20.15",
+    colors: [...STEEL_COLORS_6],
+    width: 90,
+    depth: 36,
+    height: 12,
+    priceEur: 245,
+    requiresDepth36: true,
+    slotHeight: 1,
+  },
+  tableShelf: {
+    id: "tableShelf",
+    category: "tableShelf",
+    label: "Table Shelf",
+    labelEs: "Estante Mesa",
+    reference: "12.00.20.15",
+    colors: [
+      { id: "white", label: "White", hex: "#F0EDE5", material: "steel" },
+      { id: "greyAnthracite", label: "Grey Anthracite", hex: "#4A4A4A", material: "steel" },
+      { id: "black", label: "Black", hex: "#2A2A2A", material: "steel" },
+      { id: "oak", label: "Oak", hex: "#C4A46C", material: "wood" },
+      { id: "walnut", label: "Walnut", hex: "#5C4033", material: "wood" },
+    ],
+    width: 90,
+    depth: 55,
+    height: 2,
+    priceEur: 295,
+    requiresDepth36: true,
+    slotHeight: 1,
+  },
+  clothesHangerBar: {
+    id: "clothesHangerBar",
+    category: "clothesHangerBar",
+    label: "Clothes Hanger Bar",
+    labelEs: "Barra perchero",
+    reference: "13.00.20.15",
+    colors: [
+      { id: "chromed", label: "Chromed", hex: "#C0C0C0", material: "steel" },
+      { id: "white", label: "White", hex: "#F0EDE5", material: "steel" },
+      { id: "greyAnthracite", label: "Grey Anthracite", hex: "#4A4A4A", material: "steel" },
+      { id: "black", label: "Black", hex: "#2A2A2A", material: "steel" },
+    ],
+    width: 90,
+    depth: 36,
+    height: 3,
+    priceEur: 78,
+    requiresDepth36: true,
+    slotHeight: 1,
+  },
 };
 
 export const COMPONENT_CATEGORIES = [
@@ -160,6 +233,9 @@ export const COMPONENT_CATEGORIES = [
   "tabletop",
   "gridshelf",
   "panel",
+  "sloppingShelf",
+  "tableShelf",
+  "clothesHangerBar",
 ] as const;
 
 export function getComponentPrice(def: ComponentDef, colorId: string): number {
@@ -169,3 +245,4 @@ export function getComponentPrice(def: ComponentDef, colorId: string): number {
 // Frame pricing (EUR)
 export const FRAME_PRICE = 60;
 export const BAY_STRUCTURE_PRICE = 179;
+export const TIRA_LED_PRICE = 30;

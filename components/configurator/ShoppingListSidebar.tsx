@@ -5,7 +5,15 @@ import { useConfigurator } from "@/lib/ConfiguratorContext";
 import { FRAME_COLORS, BRAND_RED } from "../types/configurator";
 import { computeStructurePrice } from "@/lib/configuratorUtils";
 
-export default function ShoppingListSidebar() {
+interface ShoppingListSidebarProps {
+  onShoppingList?: () => void;
+  onAskInfo?: () => void;
+}
+
+export default function ShoppingListSidebar({
+  onShoppingList,
+  onAskInfo,
+}: ShoppingListSidebarProps) {
   const { state, shoppingList, pricing } = useConfigurator();
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -97,10 +105,16 @@ export default function ShoppingListSidebar() {
               >
                 Save & Copy Link
               </button>
-              <button className="w-full py-2 text-xs tracking-wider uppercase text-stone-500 border border-stone-300 rounded-sm hover:bg-stone-50 transition-colors">
-                Download Design
+              <button
+                onClick={onShoppingList}
+                className="w-full py-2 text-xs tracking-wider uppercase text-stone-500 border border-stone-300 rounded-sm hover:bg-stone-50 transition-colors"
+              >
+                Shopping list
               </button>
-              <button className="w-full py-2 text-xs tracking-wider uppercase text-stone-500 border border-stone-300 rounded-sm hover:bg-stone-50 transition-colors">
+              <button
+                onClick={onAskInfo}
+                className="w-full py-2 text-xs tracking-wider uppercase text-stone-500 border border-stone-300 rounded-sm hover:bg-stone-50 transition-colors"
+              >
                 Ask for Information
               </button>
             </div>
